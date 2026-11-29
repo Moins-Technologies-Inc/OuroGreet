@@ -11,13 +11,18 @@ This file separates **confirmed owner decisions** (binding) from **open owner de
 
 1. **Public GPL-3.0-only fork:** OuroGreet is a public GitHub fork of `tuigreet/tuigreet` under `GPL-3.0-only`. It retains upstream GPLv3 notices and attribution, never claims FCL, and never links private commercial `libs/shared/*` crates.
 2. **Branch model:** `main` mirrors upstream (`tuigreet/tuigreet` `master`); `ouro/main` is the protected product branch (merge-only); feature work branches from `ouro/main`.
-3. **Product scope:** `greetd` session login (`ouro-greet`), Wayland screen locking preserving the running session via `ext-session-lock-v1` (`ouro-lock`), all sleep types (`Suspend`, `Hibernate`, `HybridSleep`, `SuspendThenHibernate`) via `logind` D-Bus + lock-before-sleep inhibitor, `fprintd` fingerprint auth, phased YubiKey auth (offline FIDO2 touch/PIN -> online Yubico OTP -> offline challenge-response & PIV later, always preserving offline operation and password fallback), and Visage face unlock on **the workstation** (with honest caveats).
+3. **Product scope:** `greetd` session login (`ouro-greet`), Wayland screen locking preserving the running session via `ext-session-lock-v1` (`ouro-lock`), all sleep types (`Suspend`, `Hibernate`, `HybridSleep`, `SuspendThenHibernate`) via `logind` D-Bus + lock-before-sleep inhibitor, `fprintd` fingerprint auth, offline YubiKey auth (FIDO2 touch/PIN first, then challenge-response and PIV; online Yubico OTP skipped per OD-4), and Visage face unlock on **the workstation** (gated per OD-3).
 4. **Target platform:** Linux `x86_64` only.
 5. **Privileged boundary:** Agents never apply PAM, polkit, `greetd`, or system installs; the owner builds and installs packages and system configs.
+6. **OD-1 (2026-11-29 — Option C):** Single `iced` binary for both greeter (booted inside `cage` Wayland compositor) and Wayland screen locker (`ext-session-lock-v1`), keeping `tuigreet` TTY mode available as an emergency fallback / upstream fork baseline.
+7. **OD-2 (2026-11-29 — Option B):** Parallel `fprintd` D-Bus + password-only PAM in the screen locker (zero-keystroke fingerprint unlock like `hyprlock`), keeping `OuroPamSelector` in the `greetd` login stack.
+8. **OD-3 (2026-11-29 — Option A):** Defer live Visage enablement until upstream fixes `v0.5.1`'s passive-liveness spoof failure and ~2.27 s verification latency.
+9. **OD-4 (2026-11-29 — Option C):** Skip online Yubico OTP (M5 withdrawn/skipped) and stick to offline FIDO2 + challenge-response + PIV.
+10. **OD-5 (2026-11-29 — Option A):** Dedicated minimal `/etc/pam.d/greetd-greeter` separate from user `/etc/pam.d/greetd`.
 
 ---
 
-## Open Owner Decision Briefs
+## Decision Brief Archive (All Answered 2026-11-29)
 
 ### OD-1: Wayland Locker (`ouro-lock`) UI Stack
 **Blocks:** `M3` (`GRT-M3-2`, `GRT-M3-3`)
